@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agente Personal IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F5F2ED;--bg2:#EDE9E2;--surface:#FFF;--border:#D8D2C8;--text:#1A1814;--muted:#8A8278;--gold:#F4B400;--green:#0F9D58;--red:#E8453C;--blue:#4285F4}
+body{font-family:"Outfit",sans-serif;background:var(--bg);color:var(--text)}
+.agent{display:grid;grid-template-columns:252px 1fr;min-height:100vh}
+.sidebar{background:var(--text);color:#F5F2ED;padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{font-family:"Space Mono",monospace;font-size:1rem;font-weight:700;color:#F5F2ED;margin-bottom:2px}
+.logo span{color:var(--gold)}
+.logo-sub{font-size:.6rem;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:24px;font-family:"Space Mono",monospace}
+.nav-section{font-size:.58rem;letter-spacing:3px;text-transform:uppercase;color:#444;margin:12px 0 5px;font-family:"Space Mono",monospace}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 11px;border-radius:8px;border:none;background:transparent;color:#666;font-family:"Outfit",sans-serif;font-size:.83rem;font-weight:500;cursor:pointer;text-align:left;transition:all .15s;margin-bottom:1px}
+.nav-btn:hover{background:#222;color:#F5F2ED}
+.nav-btn.active{background:#F5F2ED;color:#1A1814}
+.nav-icon{font-size:.9rem;width:20px;text-align:center;flex-shrink:0}
+.sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid #222}
+.status-row{display:flex;align-items:center;gap:7px;font-size:.65rem;color:#555;font-family:"Space Mono",monospace;margin-bottom:5px}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);box-shadow:0 0 5px #0F9D5866;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.main{display:flex;flex-direction:column}
+.topbar{padding:18px 28px;border-bottom:1px solid var(--border);background:var(--bg);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
+.page-title{font-family:"Space Mono",monospace;font-size:.92rem;font-weight:700}
+.page-desc{font-size:.76rem;color:var(--muted);margin-top:1px}
+.content{padding:28px;flex:1;overflow-y:auto}
+.ai-wrap{max-width:700px}
+.quick-section{margin-bottom:16px}
+.quick-title{font-family:"Space Mono",monospace;font-size:.62rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.quick-grid{display:flex;flex-wrap:wrap;gap:7px}
+.qbtn{padding:6px 13px;border-radius:20px;border:1px solid var(--border);background:var(--surface);font-family:"Outfit",sans-serif;font-size:.76rem;color:var(--text);cursor:pointer;transition:all .15s}
+.qbtn:hover{background:var(--text);color:var(--bg);border-color:var(--text)}
+.ai-panel{background:var(--surface);border-radius:16px;border:1px solid var(--border);overflow:hidden}
+.ai-header{padding:13px 18px;background:var(--text);display:flex;align-items:center;gap:11px}
+.ai-avatar{width:30px;height:30px;border-radius:50%;background:var(--gold);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+.ai-title{font-family:"Space Mono",monospace;font-size:.8rem;font-weight:700;color:#F5F2ED}
+.ai-sub{font-size:.68rem;color:#666}
+.ai-messages{max-height:400px;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:11px}
+.msg{display:flex;gap:9px;animation:fadeUp .25s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.msg-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;flex-shrink:0;margin-top:2px}
+.msg-user .msg-avatar{background:var(--text);color:#F5F2ED;font-weight:700}
+.msg-ai .msg-avatar{background:var(--gold)}
+.msg-bubble{max-width:calc(100% - 40px);padding:9px 13px;border-radius:11px;font-size:.84rem;line-height:1.6}
+.msg-user .msg-bubble{background:var(--text);color:#F5F2ED;border-radius:11px 11px 3px 11px}
+.msg-ai .msg-bubble{background:var(--bg);color:var(--text);border-radius:11px 11px 11px 3px;border:1px solid var(--border)}
+.thinking .msg-bubble{color:var(--muted);font-style:italic}
+.ai-input-row{display:flex;gap:9px;padding:13px 15px;border-top:1px solid var(--border);background:var(--bg)}
+.ai-input{flex:1;padding:9px 13px;border:1px solid var(--border);border-radius:9px;font-family:"Outfit",sans-serif;font-size:.86rem;color:var(--text);background:white;outline:none;resize:none;max-height:110px;min-height:40px}
+.ai-input:focus{border-color:var(--text)}
+.ai-input::placeholder{color:#C0B8B0}
+.btn-send{padding:9px 16px;background:var(--text);color:#F5F2ED;border:none;border-radius:9px;font-family:"Space Mono",monospace;font-size:.72rem;font-weight:700;cursor:pointer;flex-shrink:0}
+.btn-send:hover{background:#333}
+.btn-send:disabled{opacity:.4;cursor:not-allowed}
+.google-result-box{background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:11px 13px;margin-top:8px}
+.google-result-label{font-family:"Space Mono",monospace;font-size:.62rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.pill-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.pill{padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:white;font-family:"Outfit",sans-serif;font-size:.76rem;font-weight:600;cursor:pointer;color:var(--text)}
+.pill:hover{background:var(--text);color:white;border-color:var(--text)}
+.tool-panel{background:var(--surface);border-radius:14px;border:1px solid var(--border);overflow:hidden;max-width:600px}
+.tool-header{padding:17px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border)}
+.tool-icon-big{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+.tool-name{font-family:"Space Mono",monospace;font-size:.85rem;font-weight:700}
+.tool-desc{font-size:.74rem;color:var(--muted);margin-top:1px}
+.tool-body{padding:20px}
+.field-group{margin-bottom:15px}
+.field-label{font-size:.66rem;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:5px;display:block;font-family:"Space Mono",monospace}
+.field-input{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-family:"Outfit",sans-serif;font-size:.86rem;color:var(--text);background:var(--bg);outline:none;resize:vertical}
+.field-input:focus{border-color:var(--text);background:white}
+.field-input::placeholder{color:#C0B8B0}
+textarea.field-input{min-height:82px;line-height:1.5}
+.submit-row{display:flex;gap:9px;align-items:center;padding-top:4px}
+.btn-exec{padding:10px 20px;border-radius:8px;background:var(--text);color:var(--bg);font-family:"Space Mono",monospace;font-size:.73rem;font-weight:700;border:none;cursor:pointer}
+.btn-exec:hover{transform:translateY(-1px);box-shadow:0 5px 14px rgba(0,0,0,.15)}
+.btn-exec:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.btn-clear{padding:10px 14px;border-radius:8px;background:transparent;color:var(--muted);font-family:"Outfit",sans-serif;font-size:.8rem;border:1px solid var(--border);cursor:pointer}
+.btn-clear:hover{color:var(--text);border-color:var(--text)}
+.result-panel{margin-top:14px;border-radius:10px;border:1px solid var(--border);overflow:hidden;animation:fadeUp .25s ease}
+.rh{padding:10px 15px;font-family:"Space Mono",monospace;font-size:.66rem;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.rh-ok{background:#F0FBF4;color:var(--green);border-bottom:1px solid #C8EDD5}
+.rh-err{background:#FFF0F0;color:var(--red);border-bottom:1px solid #FFD0CE}
+.rh-load{background:#FFF8E8;color:var(--gold);border-bottom:1px solid #F4E6A0}
+.rb{padding:15px;font-size:.82rem;line-height:1.65;color:var(--text);background:var(--surface);max-height:250px;overflow-y:auto}
+.send-bar{padding:13px 15px;background:var(--bg);border-top:1px solid var(--border)}
+.dash-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+.dash-card{background:var(--surface);border-radius:12px;border:1px solid var(--border);padding:17px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+.dash-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--cat)}
+.dash-card:hover{transform:translateY(-2px);box-shadow:0 7px 20px rgba(0,0,0,.08)}
+.dash-icon{font-size:1.4rem;margin-bottom:8px}
+.dash-title{font-family:"Space Mono",monospace;font-size:.73rem;font-weight:700;margin-bottom:2px}
+.dash-desc{font-size:.7rem;color:var(--muted);line-height:1.4}
+.dash-arrow{position:absolute;bottom:11px;right:11px;font-size:.88rem;color:var(--border);transition:all .2s}
+.dash-card:hover .dash-arrow{color:var(--text);transform:translateX(2px)}
+.log-section{background:var(--surface);border-radius:12px;border:1px solid var(--border);overflow:hidden}
+.log-header{padding:11px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.log-title{font-family:"Space Mono",monospace;font-size:.63rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.log-list{max-height:170px;overflow-y:auto}
+.log-item{display:flex;align-items:flex-start;gap:8px;padding:8px 15px;border-bottom:1px solid var(--bg2);font-size:.77rem}
+.log-item:last-child{border-bottom:none}
+.log-time{font-family:"Space Mono",monospace;font-size:.6rem;color:var(--muted);white-space:nowrap;flex-shrink:0}
+.log-st{width:14px;height:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.5rem;flex-shrink:0}
+.log-ok{background:#E8F8EE;color:var(--green)}
+.log-err{background:#FFE8E8;color:var(--red)}
+.log-pending{background:#FFF8E0;color:var(--gold)}
+.log-text{color:var(--text);line-height:1.4;flex:1}
+.log-tool{font-weight:600}
+.btn-sm{padding:5px 11px;border-radius:6px;font-family:"Outfit",sans-serif;font-size:.7rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.btn-sm:hover{background:var(--text);color:var(--bg);border-color:var(--text)}
+.paste-hint{font-size:.7rem;color:var(--muted);text-align:center;padding:4px 0;margin-top:4px}
+.img-preview{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.img-preview-item{position:relative;display:inline-block}
+.img-preview-item img{width:80px;height:60px;object-fit:cover;border-radius:6px;border:1px solid var(--border)}
+.img-preview-item button{position:absolute;top:-5px;right:-5px;width:16px;height:16px;border-radius:50%;border:none;background:var(--red);color:white;cursor:pointer;font-size:.6rem;display:flex;align-items:center;justify-content:center}
+.hint-box{font-size:.7rem;color:var(--muted);margin-top:4px;padding:6px 10px;background:var(--bg2);border-radius:6px;line-height:1.5}
+.file-drop{border:2px dashed var(--border);border-radius:14px;padding:40px 20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface)}
+.file-drop:hover,.file-drop.drag-over{border-color:var(--text);background:var(--bg2)}
+.file-drop-icon{font-size:2.5rem;margin-bottom:12px}
+.file-drop-title{font-family:"Space Mono",monospace;font-size:.85rem;font-weight:700;margin-bottom:4px}
+.file-drop-sub{font-size:.76rem;color:var(--muted)}
+.file-list{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.file-item{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--surface);border-radius:10px;border:1px solid var(--border)}
+.file-item-icon{font-size:1.3rem;flex-shrink:0}
+.file-item-name{font-size:.82rem;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.file-item-size{font-size:.7rem;color:var(--muted);flex-shrink:0}
+.file-item-del{width:22px;height:22px;border-radius:50%;border:none;background:#FFE8E8;color:var(--red);cursor:pointer;font-size:.75rem;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.file-actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+.file-action-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface);font-family:"Outfit",sans-serif;font-size:.78rem;font-weight:600;cursor:pointer;color:var(--text);transition:all .15s}
+.file-action-btn:hover{background:var(--text);color:white;border-color:var(--text)}
+.file-action-btn.primary{background:var(--text);color:white;border-color:var(--text)}
+.file-action-btn.primary:hover{background:#333}
+.file-prompt{width:100%;padding:10px 13px;border:1px solid var(--border);border-radius:9px;font-family:"Outfit",sans-serif;font-size:.86rem;color:var(--text);background:white;outline:none;resize:none;min-height:70px;margin-top:12px}
+.file-prompt:focus{border-color:var(--text)}
+@media(max-width:700px){.agent{grid-template-columns:1fr}.sidebar{height:auto;position:static}.dash-grid{grid-template-columns:repeat(2,1fr)}.content{padding:16px}}
+</style>
+</head>
+<body>
+<div class="agent">
+<nav class="sidebar">
+  <div class="logo">Personal<span>.</span>Agent</div>
+  <div class="logo-sub">IA + Google Workspace</div>
+  <div class="nav-section">Principal</div>
+  <button class="nav-btn active" id="nav-dashboard" onclick="showView('dashboard')"><span class="nav-icon">&#9889;</span> Dashboard</button>
+  <button class="nav-btn" id="nav-ai" onclick="showView('ai')"><span class="nav-icon">&#129302;</span> Asistente IA</button>
+  <div class="nav-section">Gmail</div>
+  <button class="nav-btn" id="nav-gmail_draft" onclick="showTool('gmail_draft')"><span class="nav-icon">&#9993;</span> Crear Borrador</button>
+  <button class="nav-btn" id="nav-gmail_read" onclick="showTool('gmail_read')"><span class="nav-icon">&#128232;</span> Leer Correos</button>
+  <div class="nav-section">Google Calendar</div>
+  <button class="nav-btn" id="nav-calendar_create" onclick="showTool('calendar_create')"><span class="nav-icon">&#128197;</span> Crear Evento</button>
+  <button class="nav-btn" id="nav-calendar_list" onclick="showTool('calendar_list')"><span class="nav-icon">&#128467;</span> Ver Eventos</button>
+  <div class="nav-section">Google Sheets</div>
+  <button class="nav-btn" id="nav-sheets_read" onclick="showTool('sheets_read')"><span class="nav-icon">&#128202;</span> Leer Hoja</button>
+  <button class="nav-btn" id="nav-sheets_write" onclick="showTool('sheets_write')"><span class="nav-icon">&#9997;</span> Escribir Datos</button>
+  <button class="nav-btn" id="nav-sheets_from_gmail" onclick="showTool('sheets_from_gmail')"><span class="nav-icon">&#128231;</span> Gmail a Sheets</button>
+  <div class="nav-section">Google Slides</div>
+  <button class="nav-btn" id="nav-slides_create" onclick="showTool('slides_create')"><span class="nav-icon">&#128196;</span> Crear Presentacion</button>
+  <div class="nav-section">Archivos</div>
+  <button class="nav-btn" id="nav-files" onclick="showView('files')"><span class="nav-icon">&#128194;</span> Subir Archivos</button>
+  <div class="nav-section">Automatizacion</div>
+  <button class="nav-btn" id="nav-daily_summary" onclick="showTool('daily_summary')"><span class="nav-icon">&#128202;</span> Resumen Diario</button>
+  <div class="sidebar-footer">
+    <div class="status-row"><div class="dot"></div>Google Apps Script</div>
+    <div class="status-row"><div class="dot"></div>Claude IA activo</div>
+    <div class="status-row"><div class="dot"></div>Google Sheets activo</div>
+  </div>
+</nav>
+<main class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="page-desc" id="page-desc"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-sm" onclick="showView('ai')">&#129302; Hablar con IA</button>
+      <button class="btn-sm" onclick="showTool('daily_summary')">&#9889; Resumen</button>
+    </div>
+  </div>
+  <div class="content">
+
+    <div id="view-dashboard">
+      <div class="dash-grid">
+        <div class="dash-card" style="--cat:var(--gold)" onclick="showView('ai')"><div class="dash-icon">&#129302;</div><div class="dash-title">Asistente IA</div><div class="dash-desc">Instrucciones en lenguaje natural</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--red)" onclick="showTool('gmail_draft')"><div class="dash-icon">&#9993;</div><div class="dash-title">Borrador Gmail</div><div class="dash-desc">Redactar y enviar correos</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:#FF6B35" onclick="showTool('gmail_read')"><div class="dash-icon">&#128232;</div><div class="dash-title">Leer Correos</div><div class="dash-desc">Ver ultimos emails recibidos</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--blue)" onclick="showTool('calendar_create')"><div class="dash-icon">&#128197;</div><div class="dash-title">Crear Evento</div><div class="dash-desc">Agregar eventos al Calendar</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--green)" onclick="showTool('calendar_list')"><div class="dash-icon">&#128467;</div><div class="dash-title">Ver Eventos</div><div class="dash-desc">Proximos eventos de la semana</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--gold)" onclick="showTool('daily_summary')"><div class="dash-icon">&#128202;</div><div class="dash-title">Resumen Diario</div><div class="dash-desc">Email con resumen de tu jornada</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--green)" onclick="showTool('sheets_read')"><div class="dash-icon">&#128202;</div><div class="dash-title">Leer Sheets</div><div class="dash-desc">Ver datos de una hoja de calculo</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--blue)" onclick="showTool('sheets_write')"><div class="dash-icon">&#9997;</div><div class="dash-title">Escribir en Sheets</div><div class="dash-desc">Agregar datos a una hoja</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:var(--red)" onclick="showTool('sheets_from_gmail')"><div class="dash-icon">&#128231;</div><div class="dash-title">Gmail a Sheets</div><div class="dash-desc">Exportar correos a la hoja</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:#9B59B6" onclick="showTool('slides_create')"><div class="dash-icon">&#128196;</div><div class="dash-title">Crear Slides</div><div class="dash-desc">Presentaciones con IA</div><div class="dash-arrow">&#8594;</div></div>
+        <div class="dash-card" style="--cat:#9B59B6" onclick="showView('files')"><div class="dash-icon">&#128194;</div><div class="dash-title">Subir Archivos</div><div class="dash-desc">Analizar PDFs, Excel, imagenes con IA</div><div class="dash-arrow">&#8594;</div></div>
+      </div>
+      <div class="log-section">
+        <div class="log-header"><div class="log-title">Actividad reciente</div><button class="btn-sm" onclick="document.getElementById('log-list').innerHTML=''">Limpiar</button></div>
+        <div class="log-list" id="log-list">
+          <div class="log-item"><div class="log-st log-ok">&#10003;</div><div class="log-text"><span class="log-tool">Sistema</span> &#8212; Agente iniciado correctamente.</div><div class="log-time" id="init-time"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-ai" style="display:none">
+      <div class="ai-wrap">
+        <div class="quick-section">
+          <div class="quick-title">Acciones rapidas</div>
+          <div class="quick-grid">
+            <button class="qbtn" onclick="sendQuick('Lee mis ultimos 5 correos y hace un resumen ejecutivo')">&#128232; Resumir emails</button>
+            <button class="qbtn" onclick="sendQuick('Mostrame mis eventos de hoy y manana')">&#128197; Agenda del dia</button>
+            <button class="qbtn" onclick="sendQuick('Redacta un email profesional de seguimiento post-reunion')">&#9993; Follow-up</button>
+            <button class="qbtn" onclick="sendQuick('Lee mis correos y pasa los datos a una tabla: remitente, asunto, fecha, accion requerida')">&#128203; Datos a tabla</button>
+            <button class="qbtn" onclick="sendQuick('Que tengo pendiente esta semana segun mi calendario?')">&#128467; Pendientes</button>
+            <button class="qbtn" onclick="sendQuick('Redacta un post profesional para LinkedIn sobre productividad con IA')">&#128188; Post LinkedIn</button>
+            <button class="qbtn" onclick="sendQuick('Exporta mis ultimos 10 correos a Google Sheets. Pedime el ID si lo necesitas.')">&#128202; Emails a Sheets</button>
+            <button class="qbtn" onclick="sendQuick('Lee mi Google Sheets y analiza los datos. Pedime el ID si lo necesitas.')">&#128203; Leer mis Sheets</button>
+          </div>
+        </div>
+        <div class="ai-panel">
+          <div class="ai-header">
+            <div class="ai-avatar">&#10022;</div>
+            <div><div class="ai-title">Asistente Personal IA</div><div class="ai-sub">Conectado a Gmail, Calendar y Google Sheets</div></div>
+          </div>
+          <div class="ai-messages" id="ai-messages">
+            <div class="msg msg-ai">
+              <div class="msg-avatar">&#10022;</div>
+              <div class="msg-bubble">
+                Hola Gabriel! Soy tu asistente con acceso a Gmail, Google Calendar y Google Sheets.<br><br>
+                Podes pedirme:<br>
+                - Resume mis ultimos correos<br>
+                - Exporta mis correos a Google Sheets<br>
+                - Crea un evento para el lunes a las 10am<br>
+                - Lee mi hoja de calculo y analizala<br><br>
+                En que te ayudo hoy?
+              </div>
+            </div>
+          </div>
+          <div class="ai-input-row">
+            <div id="img-preview" class="img-preview"></div>
+            <textarea class="ai-input" id="ai-input" placeholder="Escribi tu instruccion... (Ctrl+V para pegar imagen)" rows="1"
+              oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,110)+'px'"></textarea>
+            <div class="paste-hint">Ctrl+V para pegar capturas de pantalla</div>
+            <button class="btn-send" id="btn-send" onclick="sendMessage()">Enviar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="view-files" style="display:none">
+      <div class="ai-wrap">
+        <div style="font-family:'Space Mono',monospace;font-size:.65rem;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Cargar Archivos para Analizar</div>
+        <div class="file-drop" id="file-drop" onclick="document.getElementById('file-input').click()" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)">
+          <div class="file-drop-icon">&#128194;</div>
+          <div class="file-drop-title">Arrastra archivos aqui o hace clic para seleccionar</div>
+          <div class="file-drop-sub">PDF, Excel, CSV, Word, imagenes, texto — maximo 10MB por archivo</div>
+          <input type="file" id="file-input" style="display:none" multiple accept=".pdf,.xlsx,.xls,.csv,.txt,.doc,.docx,.png,.jpg,.jpeg,.gif,.webp" onchange="handleFiles(this.files)">
+        </div>
+        <div class="file-list" id="file-list"></div>
+        <div id="file-action-area" style="display:none">
+          <textarea class="file-prompt" id="file-prompt" placeholder="Que queres hacer con estos archivos? Ej: Resume el contenido, extrae los datos a tabla, analiza las cifras, traduce al espanol..."></textarea>
+          <div class="file-actions">
+            <button class="file-action-btn primary" onclick="analyzeFiles()">&#129302; Analizar con IA</button>
+            <button class="file-action-btn" onclick="quickFileAction('Resume el contenido del archivo en puntos clave')">&#128221; Resumir</button>
+            <button class="file-action-btn" onclick="quickFileAction('Extrae todos los datos y presentalos en formato tabla')">&#128203; Extraer datos</button>
+            <button class="file-action-btn" onclick="quickFileAction('Analiza los numeros y dame insights y conclusiones')">&#128202; Analizar cifras</button>
+            <button class="file-action-btn" onclick="quickFileAction('Lista todas las tareas o acciones pendientes que encuentres')">&#9989; Tareas pendientes</button>
+            <button class="file-action-btn" onclick="clearFiles()">&#128465; Limpiar</button>
+          </div>
+        </div>
+        <div id="file-result" style="margin-top:16px"></div>
+      </div>
+    </div>
+
+    <div id="view-tool" style="display:none">
+      <div class="tool-panel">
+        <div class="tool-header">
+          <div class="tool-icon-big" id="tool-icon-big"></div>
+          <div><div class="tool-name" id="tool-name"></div><div class="tool-desc" id="tool-desc"></div></div>
+        </div>
+        <div class="tool-body">
+          <div id="tool-fields"></div>
+          <div class="submit-row">
+            <button class="btn-exec" id="btn-exec" onclick="executeAction()">&#9654; Ejecutar</button>
+            <button class="btn-clear" onclick="clearForm()">Limpiar</button>
+          </div>
+          <div id="result-area"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+<script>
+var APIKEY = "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";
+var GAS = "https://script.google.com/macros/s/AKfycbyGMwZUbsW4hCw--NUMkWPP2QrbZI6ngw40TuX03ZsUL8rR372k69nRPieF89XrN6O0/exec";
+var currentTool = null;
+var aiHistory = [];
+var lastResult = "";
+
+var TOOLS = {
+  gmail_draft: {
+    label: "Crear Borrador Gmail", icon: "&#9993;", color: "#E8453C",
+    desc: "Redactar y guardar borradores en Gmail",
+    fields: [
+      {key:"to", label:"Para", type:"text", ph:"email@ejemplo.com"},
+      {key:"subject", label:"Asunto", type:"text", ph:"Asunto del correo"},
+      {key:"body", label:"Cuerpo", type:"textarea", ph:"Escribi el mensaje..."}
+    ]
+  },
+  gmail_read: {
+    label: "Leer Correos Gmail", icon: "&#128232;", color: "#FF6B35",
+    desc: "Ver los ultimos correos recibidos",
+    fields: [
+      {key:"count", label:"Cantidad", type:"number", ph:"5"},
+      {key:"filter", label:"Filtro (opcional)", type:"text", ph:"no leidos / de: alguien@email.com"}
+    ]
+  },
+  calendar_create: {
+    label: "Crear Evento", icon: "&#128197;", color: "#4285F4",
+    desc: "Agregar un evento a Google Calendar",
+    fields: [
+      {key:"title", label:"Titulo", type:"text", ph:"Reunion con cliente"},
+      {key:"date", label:"Fecha", type:"date", ph:""},
+      {key:"time", label:"Hora inicio", type:"time", ph:""},
+      {key:"duration", label:"Duracion (min)", type:"number", ph:"60"},
+      {key:"description", label:"Descripcion", type:"textarea", ph:"Detalles..."},
+      {key:"attendees", label:"Invitados (opcional)", type:"text", ph:"email1@x.com"}
+    ]
+  },
+  calendar_list: {
+    label: "Ver Eventos", icon: "&#128467;", color: "#0F9D58",
+    desc: "Listar proximos eventos de la semana",
+    fields: [{key:"range", label:"Periodo", type:"text", ph:"hoy / esta semana"}]
+  },
+  daily_summary: {
+    label: "Resumen Diario", icon: "&#128202;", color: "#F4B400",
+    desc: "Generar y enviar resumen por email",
+    fields: [
+      {key:"email", label:"Enviar a", type:"text", ph:"tu@gmail.com"},
+      {key:"include", label:"Que incluir?", type:"textarea", ph:"emails, eventos, tareas..."}
+    ]
+  },
+  sheets_read: {
+    label: "Leer Google Sheets", icon: "&#128202;", color: "#0F9D58",
+    desc: "Leer datos de una hoja de calculo",
+    hint: "El ID esta en la URL: docs.google.com/spreadsheets/d/<b>ID_AQUI</b>/edit",
+    fields: [
+      {key:"spreadsheetId", label:"ID del Spreadsheet", type:"text", ph:"Pega el ID de la URL"},
+      {key:"sheetName", label:"Nombre de hoja (opcional)", type:"text", ph:"Hoja1"},
+      {key:"range", label:"Rango (opcional)", type:"text", ph:"A1:E20"}
+    ]
+  },
+  sheets_write: {
+    label: "Escribir en Google Sheets", icon: "&#9997;", color: "#4285F4",
+    desc: "Agregar datos a una hoja de calculo",
+    hint: "El ID esta en la URL: docs.google.com/spreadsheets/d/<b>ID_AQUI</b>/edit",
+    fields: [
+      {key:"spreadsheetId", label:"ID del Spreadsheet", type:"text", ph:"Pega el ID de la URL"},
+      {key:"sheetName", label:"Nombre de hoja", type:"text", ph:"Hoja1"},
+      {key:"data", label:"Datos (una fila por linea, columnas separadas por coma)", type:"textarea", ph:"Juan,juan@email.com,25/02/2026"}
+    ]
+  },
+  slides_create: {
+    label: "Crear Presentacion Google Slides", icon: "&#128196;", color: "#9B59B6",
+    desc: "Crear presentaciones con IA directamente en Google Slides",
+    fields: [
+      {key:"title", label:"Titulo de la presentacion", type:"text", ph:"Mi Presentacion"},
+      {key:"topic", label:"Tema o contenido", type:"textarea", ph:"Ej: Resumen de ventas Q1 2026, o pega el texto que queres convertir en slides..."},
+      {key:"slides_count", label:"Cantidad de slides", type:"number", ph:"6"},
+      {key:"style", label:"Estilo", type:"text", ph:"profesional / minimalista / colorido"}
+    ]
+  },
+  sheets_from_gmail: {
+    label: "Gmail a Google Sheets", icon: "&#128231;", color: "#E8453C",
+    desc: "Exportar correos a una hoja de calculo",
+    hint: "El ID esta en la URL: docs.google.com/spreadsheets/d/<b>ID_AQUI</b>/edit",
+    fields: [
+      {key:"spreadsheetId", label:"ID del Spreadsheet", type:"text", ph:"Pega el ID de la URL"},
+      {key:"sheetName", label:"Nombre de hoja", type:"text", ph:"Emails"},
+      {key:"emailCount", label:"Cantidad de correos", type:"number", ph:"10"}
+    ]
+  }
+};
+
+document.getElementById("init-time").textContent = nowTime();
+document.getElementById("page-desc").textContent = new Date().toLocaleDateString("es-AR",{weekday:"long",day:"numeric",month:"long"});
+
+document.getElementById("ai-input").addEventListener("keydown", function(e) {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+
+function nowTime() {
+  return new Date().toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+}
+
+function esc(s) {
+  return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+function addLog(tool, text, status) {
+  var list = document.getElementById("log-list");
+  var d = document.createElement("div");
+  d.className = "log-item";
+  var icon = status === "ok" ? "&#10003;" : status === "err" ? "&#10005;" : "&#8230;";
+  d.innerHTML = "<div class='log-st log-" + status + "'>" + icon + "</div><div class='log-text'><span class='log-tool'>" + esc(tool) + "</span> &#8212; " + esc(text) + "</div><div class='log-time'>" + nowTime() + "</div>";
+  list.insertBefore(d, list.firstChild);
+}
+
+function showView(view) {
+  var views = ["dashboard","ai","tool"];
+  for (var i = 0; i < views.length; i++) {
+    var el = document.getElementById("view-" + views[i]);
+    if (el) el.style.display = "none";
+  }
+  var target = document.getElementById("view-" + view);
+  if (target) target.style.display = "";
+  var btns = document.querySelectorAll(".nav-btn");
+  for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
+  var nb = document.getElementById("nav-" + view);
+  if (nb) nb.classList.add("active");
+  var titles = {dashboard:"Dashboard", ai:"Asistente IA"};
+  document.getElementById("page-title").textContent = titles[view] || (currentTool ? TOOLS[currentTool].label : view);
+}
+
+function showTool(id) {
+  currentTool = id;
+  var t = TOOLS[id];
+  showView("tool");
+  document.getElementById("page-title").textContent = t.label;
+  document.getElementById("tool-icon-big").innerHTML = t.icon;
+  document.getElementById("tool-icon-big").style.cssText = "background:" + t.color + "18;color:" + t.color + ";width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.3rem";
+  document.getElementById("tool-name").textContent = t.label;
+  document.getElementById("tool-desc").textContent = t.desc;
+  document.getElementById("btn-exec").textContent = "Ejecutar";
+  document.getElementById("result-area").innerHTML = "";
+  var c = document.getElementById("tool-fields");
+  c.innerHTML = "";
+  for (var i = 0; i < t.fields.length; i++) {
+    var f = t.fields[i];
+    var g = document.createElement("div");
+    g.className = "field-group";
+    var inp = f.type === "textarea"
+      ? "<textarea class='field-input' id='field-" + f.key + "' placeholder='" + f.ph + "'></textarea>"
+      : "<input class='field-input' type='" + f.type + "' id='field-" + f.key + "' placeholder='" + f.ph + "'>";
+    g.innerHTML = "<label class='field-label'>" + f.label + "</label>" + inp;
+    c.appendChild(g);
+  }
+  if (t.hint) {
+    var hint = document.createElement("div");
+    hint.className = "hint-box";
+    hint.innerHTML = "&#128161; " + t.hint;
+    c.appendChild(hint);
+  }
+  var btns = document.querySelectorAll(".nav-btn");
+  for (var j = 0; j < btns.length; j++) btns[j].classList.remove("active");
+  var nb = document.getElementById("nav-" + id);
+  if (nb) nb.classList.add("active");
+}
+
+function clearForm() {
+  if (!currentTool) return;
+  var fields = TOOLS[currentTool].fields;
+  for (var i = 0; i < fields.length; i++) {
+    var el = document.getElementById("field-" + fields[i].key);
+    if (el) el.value = "";
+  }
+  document.getElementById("result-area").innerHTML = "";
+}
+
+function callGoogle(data, onOk, onFail) {
+  var cb = "gcb" + Date.now();
+  var s = document.createElement("script");
+  var p = new URLSearchParams({payload: JSON.stringify(data), callback: cb});
+  var done = false;
+  window[cb] = function(r) {
+    done = true;
+    try { document.body.removeChild(s); } catch(e) {}
+    delete window[cb];
+    if (r.ok) onOk(r.result); else onFail(r.result);
+  };
+  setTimeout(function() {
+    if (!done) { delete window[cb]; onFail("Timeout. Verifica que el script este publicado con la version mas reciente."); }
+  }, 30000);
+  s.src = GAS + "?" + p.toString();
+  document.body.appendChild(s);
+}
+
+function executeAction() {
+  if (!currentTool) return;
+  var t = TOOLS[currentTool];
+  var btn = document.getElementById("btn-exec");
+  var data = {action: currentTool};
+  for (var i = 0; i < t.fields.length; i++) {
+    var el = document.getElementById("field-" + t.fields[i].key);
+    if (el) data[t.fields[i].key] = el.value;
+  }
+  if (currentTool === "slides_create") {
+    handleSlidesCreate(data, btn);
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = "Procesando...";
+  showSimpleResult("load", "Conectando con Google...");
+  addLog(t.label, "Enviando solicitud...", "pending");
+  callGoogle(data, function(result) {
+    renderResult(currentTool, result, data);
+    addLog(t.label, "Completado", "ok");
+    btn.disabled = false;
+    btn.textContent = "Ejecutar";
+  }, function(err) {
+    showSimpleResult("err", err);
+    addLog(t.label, "Error: " + err, "err");
+    btn.disabled = false;
+    btn.textContent = "Ejecutar";
+  });
+}
+
+function showSimpleResult(type, msg) {
+  var cls = type === "ok" ? "rh-ok" : type === "err" ? "rh-err" : "rh-load";
+  var label = type === "ok" ? "&#10003; Exitoso" : type === "err" ? "&#10005; Error" : "&#8230; Procesando";
+  document.getElementById("result-area").innerHTML = "<div class='result-panel'><div class='rh " + cls + "'>" + label + "</div><div class='rb'>" + esc(msg) + "</div></div>";
+}
+
+function renderResult(toolId, raw, inputData) {
+  lastResult = raw;
+  var html = fmtGoogle(raw);
+  var extra = "";
+  if (toolId === "gmail_draft" && inputData) {
+    window._draft = {to: inputData.to, subject: inputData.subject, body: inputData.body};
+    extra = "<div class='send-bar'>" +
+      "<div style='font-family:Space Mono,monospace;font-size:.62rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px'>Enviar ahora?</div>" +
+      "<div style='display:flex;gap:8px;align-items:center;flex-wrap:wrap'>" +
+      "<button id='btn-sn' onclick='sendNow()' style='padding:8px 16px;background:#1A1814;color:#F5F2ED;border:none;border-radius:7px;font-size:.7rem;font-weight:700;cursor:pointer'>&#9993; Enviar ahora</button>" +
+      "<span style='font-size:.74rem;color:#AAA'>o revisa en Gmail - Borradores</span></div>" +
+      "<div id='send-st' style='margin-top:8px;font-size:.79rem'></div></div>";
+  }
+  var pills = getPills(toolId);
+  var pillsHtml = pills ? "<div style='padding:12px 15px;border-top:1px solid var(--border);background:var(--bg)'><div style='font-family:Space Mono,monospace;font-size:.6rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px'>Acciones con IA</div><div class='pill-row'>" + pills + "</div></div>" : "";
+  document.getElementById("result-area").innerHTML = "<div class='result-panel'><div class='rh rh-ok'>&#10003; " + (toolId === "gmail_draft" ? "Borrador creado" : "Operacion exitosa") + "</div><div class='rb'>" + html + "</div>" + extra + pillsHtml + "</div>";
+}
+
+var PILL_PROMPTS = {
+  gmail_read: ["Resume estos correos en puntos clave","Convierte a tabla Remitente Asunto Fecha Accion","Cual es el correo mas urgente y por que"],
+  gmail_read_labels: ["Resumir","A tabla","Priorizar"],
+  calendar_list: ["Analiza esta agenda y sugiere como organizarla","Preparame un briefing para mis reuniones"],
+  calendar_list_labels: ["Analizar","Briefing"],
+  sheets_read: ["Analiza estos datos y dame insights clave","Resume estos datos en 3 puntos clave"],
+  sheets_read_labels: ["Analizar","Resumir"],
+  sheets_from_gmail: ["Analiza los correos exportados y sugiereme acciones concretas"],
+  sheets_from_gmail_labels: ["Analizar"],
+  gmail_draft: ["Mejora este borrador haciendolo mas profesional"],
+  gmail_draft_labels: ["Mejorar"],
+  daily_summary: ["Cuales son mis 3 prioridades del dia"],
+  daily_summary_labels: ["Prioridades"]
+};
+
+function getPills(toolId) {
+  var prompts = PILL_PROMPTS[toolId];
+  var labels = PILL_PROMPTS[toolId + "_labels"];
+  if (!prompts || !labels) return "";
+  var html = "";
+  for (var i = 0; i < prompts.length; i++) {
+    html += "<button class='pill' data-idx='" + i + "' data-tool='" + toolId + "' onclick='pillClick(this)'>" + labels[i] + "</button>";
+  }
+  return html;
+}
+
+function pillClick(btn) {
+  var tool = btn.getAttribute("data-tool");
+  var idx = parseInt(btn.getAttribute("data-idx"));
+  var prompt = PILL_PROMPTS[tool][idx];
+  aiWithResult(prompt);
+}
+
+
+function aiWithResult(prompt) {
+  sendQuick(prompt + ": " + lastResult.substring(0, 400));
+}
+
+function sendNow() {
+  if (!window._draft || !window._draft.to) return;
+  var btn = document.getElementById("btn-sn");
+  var st = document.getElementById("send-st");
+  btn.disabled = true;
+  btn.textContent = "Enviando...";
+  callGoogle({action:"send_email", to:window._draft.to, subject:window._draft.subject, body:window._draft.body}, function(r) {
+    btn.textContent = "&#10003; Enviado";
+    btn.style.background = "#0F9D58";
+    st.innerHTML = "<span style='color:#0F9D58;font-weight:600'>&#10003; Enviado a " + esc(window._draft.to) + "</span>";
+    addLog("Enviar Email", "Enviado a " + window._draft.to, "ok");
+  }, function(err) {
+    btn.disabled = false;
+    btn.textContent = "&#9993; Enviar ahora";
+    st.innerHTML = "<span style='color:#E8453C'>Error: " + esc(err) + "</span>";
+  });
+}
+
+function fmtGoogle(raw) {
+  var text = raw;
+  var lines = text.split("\n");
+  var html = "<div style='font-size:.83rem;line-height:1.7'>";
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) { html += "<div style='height:4px'></div>"; continue; }
+    if (/^[0-9]+\./.test(line)) {
+      html += "<div style='padding:6px 11px;background:#F5F2ED;border-radius:6px;margin-bottom:5px;border-left:3px solid #D8D2C8'>" + esc(line) + "</div>";
+    } else if (/^(De|Asunto|Fecha|Titulo|Para|Inicio|Remitente):/.test(line)) {
+      var ci = line.indexOf(":");
+      html += "<div style='margin-bottom:2px'><span style='font-weight:600;color:#8A8278;font-size:.7rem;text-transform:uppercase'>" + esc(line.substring(0,ci)) + ":</span> " + esc(line.substring(ci+1).trim()) + "</div>";
+    } else {
+      html += "<div style='color:#444'>" + esc(line) + "</div>";
+    }
+  }
+  return html + "</div>";
+}
+
+function sendMessage() {
+  var inp = document.getElementById("ai-input");
+  var text = inp.value.trim();
+  if (!text) return;
+  inp.value = "";
+  inp.style.height = "auto";
+  addAiMsg("user", text);
+  aiHistory.push({role:"user", content:text});
+  callAI();
+}
+
+function sendQuick(text) {
+  showView("ai");
+  setTimeout(function() {
+    addAiMsg("user", text);
+    aiHistory.push({role:"user", content:text});
+    callAI();
+  }, 150);
+}
+
+function addAiMsg(role, text) {
+  var c = document.getElementById("ai-messages");
+  var d = document.createElement("div");
+  var isAi = (role === "ai");
+  d.className = "msg msg-" + (isAi ? "ai" : "user");
+  d.innerHTML = "<div class='msg-avatar'>" + (isAi ? "&#10022;" : "G") + "</div><div class='msg-bubble'>" + fmtAI(text) + "</div>";
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function addThinking() {
+  var c = document.getElementById("ai-messages");
+  var d = document.createElement("div");
+  d.className = "msg msg-ai thinking";
+  d.id = "thinking";
+  d.innerHTML = "<div class='msg-avatar'>&#10022;</div><div class='msg-bubble'>Pensando...</div>";
+  c.appendChild(d);
+  c.scrollTop = c.scrollHeight;
+}
+
+function rmThinking() {
+  var e = document.getElementById("thinking");
+  if (e) e.remove();
+}
+
+function callAI() {
+  var btn = document.getElementById("btn-send");
+  btn.disabled = true;
+  addThinking();
+  var today = new Date().toLocaleDateString("es-AR");
+    var sys = [
+      "Sos el asistente personal de Gabriel Burgos con acceso REAL a Gmail, Google Calendar, Google Sheets y Google Slides via Google Apps Script.",
+      "NUNCA digas que no podes hacer algo. SIEMPRE usa las etiquetas ACTION.",
+      "NUNCA digas no tengo acceso o no puedo. SIEMPRE ejecutas la accion con ACTION.",
+      "Hoy es " + today + ". Responde en espanol. Se conciso.",
+      "ACCIONES DISPONIBLES - usa EXACTAMENTE este formato:",
+      "Leer correos: [ACTION:gmail_read:5]",
+      "Ver calendario: [ACTION:calendar_list]",
+      "Enviar email: [ACTION:send_email:email@destino.com:Asunto:Cuerpo del email]",
+      "Crear borrador: [ACTION:gmail_draft:email@destino.com:Asunto:Cuerpo]",
+      "Crear evento: [ACTION:calendar_create:Titulo:2026-02-25:10:00:60]",
+      "Resumen diario: [ACTION:daily_summary:gabriel.r.burgos@gmail.com]",
+      "Leer Sheets: [ACTION:sheets_read:ID_SPREADSHEET:NombreHoja]",
+      "Escribir Sheets: [ACTION:sheets_write:ID_SPREADSHEET:NombreHoja:datos]",
+      "Gmail a Sheets: [ACTION:sheets_from_gmail:ID_SPREADSHEET:NombreHoja:10]",
+      "CREAR PRESENTACION SLIDES: [ACTION:slides_create:Titulo de la presentacion:Tema completo:6]",
+      "Para slides SIEMPRE usa [ACTION:slides_create:TITULO:TEMA:CANTIDAD_SLIDES] - este comando SI funciona.",
+      "Incluye el ACTION AL FINAL de tu respuesta.",
+      "Para multiples pasos ejecuta un ACTION a la vez.",
+      "El ID del spreadsheet esta en la URL de Google Sheets entre /d/ y /edit."
+    ].join(" ");
+
+  var msgs = aiHistory.slice(-10);
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": APIKEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 1000,
+      system: sys,
+      messages: msgs
+    })
+  }).then(function(r) {
+    return r.json();
+  }).then(function(d) {
+    rmThinking();
+    if (d.error) {
+      addAiMsg("ai", "Error de API: " + d.error.message);
+      btn.disabled = false;
+      return;
+    }
+    if (d.content && d.content[0] && d.content[0].text) {
+      var full = d.content[0].text;
+            var actionMatch = full.match(/\[ACTION:([^\]]+)\]/);
+      var clean = full.replace(/\[ACTION:\{[^}]+\}\]/g, "").trim();
+      aiHistory.push({role:"assistant", content:full});
+      addAiMsg("ai", clean || "Listo.");
+      if (actionMatch) {
+        try {
+          executeAiAction(parseAction(actionMatch[1]));
+        } catch(e) {
+          console.log("Action parse error:", e);
+        }
+      }
+    } else {
+      addAiMsg("ai", "No pude procesar la solicitud. Intentalo de nuevo.");
+    }
+    btn.disabled = false;
+  }).catch(function(e) {
+    rmThinking();
+    btn.disabled = false;
+    addAiMsg("ai", "Error de conexion: " + e.message);
+  });
+}
+
+function parseAction(str) {
+  str = str.trim();
+  var parts = str.split(":");
+  var type = parts[0].trim().toLowerCase();
+
+  // Fix common AI mistakes in action names
+  if (type.indexOf("sheets_from") !== -1) type = "sheets_from_gmail";
+  else if (type.indexOf("sheets_r") !== -1) type = "sheets_read";
+  else if (type.indexOf("sheets_w") !== -1) type = "sheets_write";
+  else if (type.indexOf("gmail_r") !== -1) type = "gmail_read";
+  else if (type.indexOf("gmail_d") !== -1) type = "gmail_draft";
+  else if (type.indexOf("calendar_c") !== -1) type = "calendar_create";
+  else if (type.indexOf("calendar_l") !== -1) type = "calendar_list";
+  else if (type.indexOf("slides") !== -1) type = "slides_create";
+  else if (type.indexOf("daily") !== -1) type = "daily_summary";
+  else if (type.indexOf("send") !== -1) type = "send_email";
+
+  var act = {action: type, type: type};
+
+  if (type === "gmail_read") {
+    act.count = parseInt(parts[1]) || 5;
+  } else if (type === "calendar_list") {
+    // no params needed
+  } else if (type === "calendar_create") {
+    act.title = parts[1] || "";
+    act.date = parts[2] || "";
+    act.time = parts[3] || "09:00";
+    act.duration = parseInt(parts[4]) || 60;
+  } else if (type === "gmail_draft" || type === "send_email") {
+    act.to = parts[1] || "";
+    act.subject = parts[2] || "";
+    act.body = parts.slice(3).join(":") || "";
+  } else if (type === "daily_summary") {
+    act.email = parts[1] || "gabriel.r.burgos@gmail.com";
+  } else if (type === "sheets_read") {
+    act.spreadsheetId = parts[1] || "";
+    act.sheetName = parts[2] || "Hoja1";
+  } else if (type === "sheets_write") {
+    act.spreadsheetId = parts[1] || "";
+    act.sheetName = parts[2] || "Hoja1";
+    act.data = parts.slice(3).join(":") || "";
+  } else if (type === "sheets_from_gmail") {
+    act.spreadsheetId = parts[1] || "";
+    act.sheetName = parts[2] || "Emails";
+    act.emailCount = parseInt(parts[3]) || 10;
+  } else if (type === "slides_create") {
+    act.title = parts[1] || "Presentacion";
+    act.topic = parts.slice(2, parts.length - 1).join(":") || parts[1] || "";
+    act.slides_count = parseInt(parts[parts.length - 1]) || 6;
+  }
+  return act;
+}
+
+
+function executeAiSlides(act) {
+  addLog("IA", "Generando presentacion...", "pending");
+  var c = document.getElementById("ai-messages");
+  var ld = document.createElement("div");
+  ld.className = "msg msg-ai"; ld.id = "action-ld";
+  ld.innerHTML = "<div class='msg-avatar'>&#10022;</div><div class='msg-bubble' style='color:var(--muted);font-style:italic'>&#129302; Generando contenido de la presentacion...</div>";
+  c.appendChild(ld); c.scrollTop = c.scrollHeight;
+
+  var title = act.title || "Presentacion";
+  var topic = act.topic || title;
+  var count = act.count || act.slides_count || 6;
+
+  var prompt = "Crea el contenido para una presentacion de Google Slides.\n" +
+    "Titulo: " + title + "\nTema: " + topic + "\nCantidad de slides: " + count + "\n\n" +
+    "Responde SOLO con JSON valido sin markdown ni texto extra:\n" +
+    '{"title":"titulo","slides":[{"title":"titulo slide","content":"contenido","notes":"notas"}]}';
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type":"application/json","x-api-key":APIKEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body: JSON.stringify({model:"claude-sonnet-4-20250514", max_tokens:2000, messages:[{role:"user",content:prompt}]})
+  }).then(function(r){return r.json();}).then(function(d){
+    if (d.error) {
+      var eld=document.getElementById("action-ld"); if(eld)eld.remove();
+      addAiMsg("ai","Error al generar presentacion: "+d.error.message); return;
+    }
+    var txt = d.content[0].text;
+    var clean = txt.replace(/```json|```/g,"").trim();
+    try {
+      var slidesData = JSON.parse(clean);
+      var eld=document.getElementById("action-ld"); if(eld)eld.remove();
+      var ld2=document.createElement("div"); ld2.className="msg msg-ai"; ld2.id="action-ld";
+      ld2.innerHTML="<div class='msg-avatar'>&#10022;</div><div class='msg-bubble' style='color:var(--muted);font-style:italic'>&#8987; Creando presentacion en Google Slides...</div>";
+      c.appendChild(ld2); c.scrollTop=c.scrollHeight;
+      callGoogle({action:"slides_create", slidesData:JSON.stringify(slidesData)}, function(result){
+        var eld2=document.getElementById("action-ld"); if(eld2)eld2.remove();
+        var rd=document.createElement("div"); rd.className="msg msg-ai";
+        rd.innerHTML="<div class='msg-avatar'>&#10022;</div><div class='msg-bubble'><div class='google-result-box'><div class='google-result-label'>Google Slides</div>"+fmtGoogle(result)+"</div></div>";
+        c.appendChild(rd); c.scrollTop=c.scrollHeight;
+        addLog("Slides","Presentacion creada","ok");
+        aiHistory.push({role:"user",content:"Presentacion creada: "+result+". Confirma al usuario con el link."});
+        callAI();
+      }, function(err){
+        var eld2=document.getElementById("action-ld"); if(eld2)eld2.remove();
+        addAiMsg("ai","Error en Google Slides: "+err);
+        addLog("Slides","Error: "+err,"err");
+      });
+    } catch(e) {
+      var eld=document.getElementById("action-ld"); if(eld)eld.remove();
+      addAiMsg("ai","Error al parsear JSON de slides: "+e.message);
+    }
+  }).catch(function(e){
+    var eld=document.getElementById("action-ld"); if(eld)eld.remove();
+    addAiMsg("ai","Error de conexion: "+e.message);
+  });
+}
+
+function executeAiAction(act) {
+  // If slides_create, use AI to generate JSON first
+  if (act.type === "slides_create" || act.action === "slides_create") {
+    executeAiSlides(act);
+    return;
+  }
+  addLog("IA", "Ejecutando: " + act.type, "pending");
+  var c = document.getElementById("ai-messages");
+  var ld = document.createElement("div");
+  ld.className = "msg msg-ai";
+  ld.id = "action-ld";
+  ld.innerHTML = "<div class='msg-avatar'>&#10022;</div><div class='msg-bubble' style='color:var(--muted);font-style:italic'>&#8987; Ejecutando en Google...</div>";
+  c.appendChild(ld);
+  c.scrollTop = c.scrollHeight;
+  // Build proper payload
+  var payload = {action: act.action || act.type};
+  var keys = Object.keys(act);
+  for (var k = 0; k < keys.length; k++) {
+    payload[keys[k]] = act[keys[k]];
+  }
+  callGoogle(payload, function(result) {
+    var eld = document.getElementById("action-ld");
+    if (eld) eld.remove();
+    var rd = document.createElement("div");
+    rd.className = "msg msg-ai";
+    rd.innerHTML = "<div class='msg-avatar'>&#10022;</div><div class='msg-bubble'><div class='google-result-box'><div class='google-result-label'>Resultado de Google</div>" + fmtGoogle(result) + "</div></div>";
+    c.appendChild(rd);
+    c.scrollTop = c.scrollHeight;
+    addLog("IA Google", "Completado: " + act.type, "ok");
+    aiHistory.push({role:"user", content:"El resultado fue: " + result + ". Analizalo brevemente."});
+    callAI();
+  }, function(err) {
+    var eld = document.getElementById("action-ld");
+    if (eld) eld.remove();
+    addLog("IA Google", "Error: " + err, "err");
+    addAiMsg("ai", "No pude ejecutar la accion. Error: " + err);
+  });
+}
+
+function fmtAI(t) {
+  return esc(t)
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*(.*?)\*/g, "<em>$1</em>")
+    .replace(/\n/g, "<br>");
+}
+
+// ===== FILE UPLOAD =====
+var uploadedFiles = [];
+
+function handleDragOver(e) {
+  e.preventDefault();
+  document.getElementById("file-drop").classList.add("drag-over");
+}
+function handleDragLeave(e) {
+  document.getElementById("file-drop").classList.remove("drag-over");
+}
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById("file-drop").classList.remove("drag-over");
+  handleFiles(e.dataTransfer.files);
+}
+
+function handleFiles(files) {
+  for (var i = 0; i < files.length; i++) {
+    var file = files[i];
+    if (file.size > 10 * 1024 * 1024) {
+      alert(file.name + " supera los 10MB. Por favor usa un archivo mas pequeno.");
+      continue;
+    }
+    uploadedFiles.push(file);
+  }
+  renderFileList();
+}
+
+function renderFileList() {
+  var list = document.getElementById("file-list");
+  list.innerHTML = "";
+  for (var i = 0; i < uploadedFiles.length; i++) {
+    var f = uploadedFiles[i];
+    var icon = getFileIcon(f.name);
+    var size = (f.size / 1024).toFixed(1) + " KB";
+    var d = document.createElement("div");
+    d.className = "file-item";
+    d.innerHTML = "<div class='file-item-icon'>" + icon + "</div>" +
+      "<div class='file-item-name'>" + esc(f.name) + "</div>" +
+      "<div class='file-item-size'>" + size + "</div>" +
+      "<button class='file-item-del' onclick='removeFile(" + i + ")'>&#10005;</button>";
+    list.appendChild(d);
+  }
+  document.getElementById("file-action-area").style.display = uploadedFiles.length > 0 ? "" : "none";
+}
+
+function getFileIcon(name) {
+  var ext = name.split(".").pop().toLowerCase();
+  if (["pdf"].includes(ext)) return "&#128196;";
+  if (["xlsx","xls","csv"].includes(ext)) return "&#128202;";
+  if (["doc","docx"].includes(ext)) return "&#128196;";
+  if (["png","jpg","jpeg","gif","webp"].includes(ext)) return "&#128444;";
+  if (["txt"].includes(ext)) return "&#128196;";
+  return "&#128190;";
+}
+
+function removeFile(idx) {
+  uploadedFiles.splice(idx, 1);
+  renderFileList();
+}
+
+function clearFiles() {
+  uploadedFiles = [];
+  document.getElementById("file-list").innerHTML = "";
+  document.getElementById("file-action-area").style.display = "none";
+  document.getElementById("file-result").innerHTML = "";
+  document.getElementById("file-prompt").value = "";
+}
+
+function quickFileAction(prompt) {
+  document.getElementById("file-prompt").value = prompt;
+  analyzeFiles();
+}
+
+function analyzeFiles() {
+  if (uploadedFiles.length === 0) { alert("Primero subi algun archivo."); return; }
+  var prompt = document.getElementById("file-prompt").value.trim() || "Analiza este archivo y dame un resumen detallado.";
+  var resultDiv = document.getElementById("file-result");
+  resultDiv.innerHTML = "<div class='result-panel'><div class='rh rh-load'>&#8230; Analizando archivos con IA...</div><div class='rb'>Procesando " + uploadedFiles.length + " archivo(s)...</div></div>";
+
+  var readers = [];
+  var processed = 0;
+  var fileContents = [];
+
+  for (var i = 0; i < uploadedFiles.length; i++) {
+    (function(file, index) {
+      var reader = new FileReader();
+      var isImage = /^image\//.test(file.type);
+      var isPdf = file.type === "application/pdf";
+
+      if (isImage) {
+        reader.onload = function(e) {
+          fileContents[index] = {type: "image", name: file.name, data: e.target.result.split(",")[1], mediaType: file.type};
+          processed++;
+          if (processed === uploadedFiles.length) sendFilesToAI(prompt, fileContents, resultDiv);
+        };
+        reader.readAsDataURL(file);
+      } else if (isPdf) {
+        reader.onload = function(e) {
+          fileContents[index] = {type: "pdf", name: file.name, data: e.target.result.split(",")[1]};
+          processed++;
+          if (processed === uploadedFiles.length) sendFilesToAI(prompt, fileContents, resultDiv);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        reader.onload = function(e) {
+          fileContents[index] = {type: "text", name: file.name, content: e.target.result};
+          processed++;
+          if (processed === uploadedFiles.length) sendFilesToAI(prompt, fileContents, resultDiv);
+        };
+        reader.readAsText(file);
+      }
+    })(uploadedFiles[i], i);
+  }
+}
+
+function sendFilesToAI(prompt, fileContents, resultDiv) {
+  var msgContent = [];
+
+  for (var i = 0; i < fileContents.length; i++) {
+    var fc = fileContents[i];
+    if (!fc) continue;
+    if (fc.type === "image") {
+      msgContent.push({type:"image", source:{type:"base64", media_type:fc.mediaType, data:fc.data}});
+      msgContent.push({type:"text", text:"[Imagen: " + fc.name + "]"});
+    } else if (fc.type === "pdf") {
+      msgContent.push({type:"document", source:{type:"base64", media_type:"application/pdf", data:fc.data}});
+      msgContent.push({type:"text", text:"[PDF: " + fc.name + "]"});
+    } else {
+      msgContent.push({type:"text", text:"[Archivo: " + fc.name + "]\n" + fc.content.substring(0, 8000)});
+    }
+  }
+
+  msgContent.push({type:"text", text:"\n\nInstruccion: " + prompt});
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": APIKEY,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2000,
+      messages: [{role:"user", content:msgContent}]
+    })
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.error) {
+      resultDiv.innerHTML = "<div class='result-panel'><div class='rh rh-err'>&#10005; Error</div><div class='rb'>" + esc(d.error.message) + "</div></div>";
+      return;
+    }
+    if (d.content && d.content[0] && d.content[0].text) {
+      var txt = d.content[0].text;
+      addLog("Archivos", "Analisis completado", "ok");
+      // Check if AI wants to execute an action (e.g. send email)
+      var actionMatch = txt.match(/\[ACTION:([^\]]+)\]/);
+      var clean = txt.replace(/\[ACTION:[^\]]+\]/g, "").trim();
+      window._fileAnalysisResult = clean;
+      resultDiv.innerHTML = "<div class='result-panel'>" +
+        "<div class='rh rh-ok'>&#10003; Analisis completado</div>" +
+        "<div class='rb' style='max-height:500px'>" + fmtAI(clean) + "</div>" +
+        "<div style='padding:12px 15px;border-top:1px solid var(--border);background:var(--bg);display:flex;gap:8px;flex-wrap:wrap'>" +
+        "<button class='file-action-btn primary' onclick='sendFileByEmail()'>&#9993; Enviar por email</button>" +
+        "<button class='file-action-btn' onclick='sendFileResultToChat()'>&#129302; Seguir en chat</button>" +
+        "<button class='file-action-btn' onclick='copyResult()'>&#128203; Copiar resultado</button>" +
+        "</div></div>";
+      if (actionMatch) {
+        try { executeAiAction(parseAction(actionMatch[1])); } catch(e) {}
+      }
+    }
+  }).catch(function(e) {
+    resultDiv.innerHTML = "<div class='result-panel'><div class='rh rh-err'>&#10005; Error de conexion</div><div class='rb'>" + esc(e.message) + "</div></div>";
+  });
+}
+
+function sendFileResultToChat() {
+  if (!window._fileAnalysisResult) return;
+  showView("ai");
+  setTimeout(function() {
+    addAiMsg("user", "Analisis del archivo adjunto. Quiero que profundices en esto:");
+    aiHistory.push({role:"user", content:"Tengo este analisis de un archivo: " + window._fileAnalysisResult + "\n\nPuedes profundizar y darme mas detalles?"});
+    callAI();
+  }, 200);
+}
+
+function sendFileByEmail() {
+  var email = prompt("A que email queres enviar el resumen?", "gab_burgos@yahoo.com.ar");
+  if (!email) return;
+  var subject = "Resumen de archivo - " + new Date().toLocaleDateString("es-AR");
+  var body = window._fileAnalysisResult || "Sin contenido";
+  callGoogle({action:"send_email", to:email, subject:subject, body:body}, function(r) {
+    alert("Email enviado a " + email);
+    addLog("Email", "Resumen enviado a " + email, "ok");
+  }, function(err) {
+    alert("Error al enviar: " + err);
+  });
+}
+
+function copyResult() {
+  if (!window._fileAnalysisResult) return;
+  navigator.clipboard.writeText(window._fileAnalysisResult).then(function() {
+    alert("Resultado copiado al portapapeles.");
+  });
+}
+
+
+// ===== PASTE IMAGE SUPPORT =====
+var pastedImages = [];
+
+document.addEventListener("paste", function(e) {
+  var items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (var i = 0; i < items.length; i++) {
+    if (items[i].type.indexOf("image") !== -1) {
+      var blob = items[i].getAsFile();
+      var reader = new FileReader();
+      (function(b) {
+        reader.onload = function(ev) {
+          var dataUrl = ev.target.result;
+          pastedImages.push({data: dataUrl.split(",")[1], mediaType: b.type, url: dataUrl});
+          renderPastedImages();
+        };
+        reader.readAsDataURL(b);
+      })(blob);
+      e.preventDefault();
+    }
+  }
+});
+
+function renderPastedImages() {
+  var container = document.getElementById("img-preview");
+  if (!container) return;
+  container.innerHTML = "";
+  for (var i = 0; i < pastedImages.length; i++) {
+    var wrap = document.createElement("div");
+    wrap.className = "img-preview-item";
+    wrap.innerHTML = "<img src='" + pastedImages[i].url + "'><button onclick='removePastedImg(" + i + ")'>&#10005;</button>";
+    container.appendChild(wrap);
+  }
+}
+
+function removePastedImg(idx) {
+  pastedImages.splice(idx, 1);
+  renderPastedImages();
+}
+
+// Override sendMessage to include pasted images
+var _origSendMessage = sendMessage;
+sendMessage = function() {
+  var inp = document.getElementById("ai-input");
+  var text = inp.value.trim();
+  if (!text && pastedImages.length === 0) return;
+  if (pastedImages.length > 0) {
+    inp.value = "";
+    inp.style.height = "auto";
+    var msgContent = [];
+    for (var i = 0; i < pastedImages.length; i++) {
+      msgContent.push({type:"image", source:{type:"base64", media_type:pastedImages[i].mediaType, data:pastedImages[i].data}});
+    }
+    if (text) msgContent.push({type:"text", text:text});
+    else msgContent.push({type:"text", text:"Que ves en esta imagen? Describila y analizala."});
+    addAiMsg("user", (text || "Imagen pegada") + " [" + pastedImages.length + " imagen(es)]");
+    aiHistory.push({role:"user", content:msgContent});
+    pastedImages = [];
+    renderPastedImages();
+    callAI();
+  } else {
+    _origSendMessage();
+  }
+};
+
+// ===== GOOGLE SLIDES TOOL =====
+function handleSlidesCreate(data, btn) {
+  btn.disabled = true;
+  btn.textContent = "Generando con IA...";
+  showSimpleResult("load", "La IA esta generando el contenido de la presentacion...");
+  
+  var prompt = "Crea el contenido para una presentacion de Google Slides con estas caracteristicas:\n" +
+    "Titulo: " + (data.title || "Presentacion") + "\n" +
+    "Tema: " + (data.topic || "") + "\n" +
+    "Cantidad de slides: " + (data.slides_count || 6) + "\n" +
+    "Estilo: " + (data.style || "profesional") + "\n\n" +
+    "Responde SOLO con JSON valido en este formato exacto sin markdown:\n" +
+    '{"title":"titulo","slides":[{"title":"titulo slide","content":"contenido principal","notes":"notas del presentador"}]}';
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {"Content-Type":"application/json","x-api-key":APIKEY,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+    body: JSON.stringify({model:"claude-sonnet-4-20250514", max_tokens:2000, messages:[{role:"user",content:prompt}]})
+  }).then(function(r){return r.json();}).then(function(d){
+    if (d.error) { showSimpleResult("err", d.error.message); btn.disabled=false; btn.textContent="Ejecutar"; return; }
+    var txt = d.content[0].text;
+    var clean = txt.replace(/```json|```/g,"").trim();
+    try {
+      var slides = JSON.parse(clean);
+      showSimpleResult("load", "Enviando a Google Slides...");
+      callGoogle({action:"slides_create", slidesData: JSON.stringify(slides)}, function(result) {
+        document.getElementById("result-area").innerHTML = "<div class='result-panel'><div class='rh rh-ok'>&#10003; Presentacion creada!</div><div class='rb'>" + fmtGoogle(result) + "</div></div>";
+        addLog("Slides", "Presentacion creada", "ok");
+        btn.disabled=false; btn.textContent="Ejecutar";
+      }, function(err) {
+        showSimpleResult("err", "Error en Google Slides: " + err);
+        btn.disabled=false; btn.textContent="Ejecutar";
+      });
+    } catch(e) {
+      showSimpleResult("err", "Error al parsear respuesta de IA: " + txt.substring(0,200));
+      btn.disabled=false; btn.textContent="Ejecutar";
+    }
+  }).catch(function(e){
+    showSimpleResult("err", "Error: " + e.message);
+    btn.disabled=false; btn.textContent="Ejecutar";
+  });
+}
+
+</script>
+</body>
+</html>
